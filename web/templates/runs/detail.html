@@ -100,88 +100,159 @@
             </table>
         </div>
         
-        <div class="tab-content hidden p-6" data-tab-content="screenshots">
-            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem;" id="rd-screenshots-grid">
+        <div class="tab-content hidden p-6 bg-base" data-tab-content="screenshots">
+            {% set has_screenshots = false %}
+            {% for res in results %}
+                {% if res.screenshot_path %}
+                    {% set has_screenshots = true %}
+                {% endif %}
+            {% endfor %}
+            
+            {% if results|selectattr('screenshot_path')|list|length > 0 %}
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem; padding-bottom: 1rem;" id="rd-screenshots-grid">
                 {% for res in results %}
                     {% if res.screenshot_path %}
-                    <div class="relative group overflow-hidden rounded-lg border {% if res.status=='failed' %}border-red{% else %}border-strong{% endif %} aspect-video">
-                        <img src="/api/runs/{{ run.id }}/screenshot/{{ res.screenshot_path.split('\\')[-1].split('/')[-1] }}" class="screenshot-thumb w-full h-full object-cover cursor-pointer hover:scale-105 transition-transform duration-300" alt="Step {{ res.sequence }}">
-                        <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black to-transparent p-3 pt-6 pointer-events-none flex justify-between items-end">
-                            <span class="text-white text-xs font-medium drop-shadow-md">Step {{ res.sequence }}</span>
-                            <span class="text-white text-[10px] opacity-80">{{ res.action.value }}</span>
+                    <div style="display: flex; flex-direction: column; gap: 0.75rem; cursor: pointer;" onclick="document.getElementById('image-preview-img').src='/api/runs/{{ run.id }}/screenshot/{{ res.screenshot_path.split('\\')[-1].split('/')[-1] }}'; document.getElementById('image-preview-modal').style.display='flex';" onmouseover="this.querySelector('.ss-overlay').style.opacity='1'" onmouseout="this.querySelector('.ss-overlay').style.opacity='0'">
+                        <!-- Thumbnail Box -->
+                        <div style="width: 100%; aspect-ratio: 16/9; background-color: #000; border-radius: 0.75rem; overflow: hidden; position: relative; border: 1px solid var(--border-strong);">
+                            <img src="/api/runs/{{ run.id }}/screenshot/{{ res.screenshot_path.split('\\')[-1].split('/')[-1] }}" style="width: 100%; height: 100%; object-fit: contain; background-color: #050505;" alt="Step {{ res.sequence }}">
+                            
+                            <!-- Action Pill (like YouTube duration) -->
+                            <div style="position: absolute; bottom: 0.5rem; right: 0.5rem; background-color: rgba(0,0,0,0.8); color: #fff; padding: 0.15rem 0.4rem; border-radius: 0.25rem; font-size: 0.65rem; font-family: monospace; text-transform: uppercase; letter-spacing: 0.05em; z-index: 10;">
+                                {{ res.action.value }}
+                            </div>
+                            
+                            <!-- Hover Overlay -->
+                            <div class="ss-overlay" style="position: absolute; inset: 0; background-color: rgba(0,0,0,0.4); opacity: 0; transition: opacity 0.2s; display: flex; align-items: center; justify-content: center; z-index: 5;">
+                                <svg width="32" height="32" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5)); color: white;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"></path></svg>
+                            </div>
+                        </div>
+                        
+                        <!-- Details Row -->
+                        <div style="display: flex; gap: 0.75rem; align-items: flex-start; padding: 0 0.25rem;">
+                            <!-- Avatar / Step Number -->
+                            <div style="width: 36px; height: 36px; border-radius: 50%; background-color: var(--elevated); border: 1px solid var(--border-strong); display: flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 600; color: var(--primary); flex-shrink: 0;">
+                                {{ res.sequence }}
+                            </div>
+                            <!-- Text Details -->
+                            <div style="display: flex; flex-direction: column; flex-grow: 1; padding-top: 0.1rem;">
+                                <div style="font-weight: 500; font-size: 0.95rem; color: var(--primary); line-height: 1.3; margin-bottom: 0.25rem;">
+                                    Step {{ res.sequence }}
+                                </div>
+                                <div style="font-size: 0.8rem; color: var(--secondary);">
+                                    Action: {{ res.action.value }}
+                                </div>
+                            </div>
+                            <!-- Status Badge -->
+                            <div style="flex-shrink: 0; padding-top: 0.1rem;">
+                                {{ ui.status_badge(res.status) }}
+                            </div>
                         </div>
                     </div>
                     {% endif %}
                 {% endfor %}
-                {% if not results or not results|selectattr('screenshot_path')|list %}
-                <div class="col-span-full text-center text-secondary py-12">
-                    <svg width="48" height="48" fill="none" stroke="currentColor" viewBox="0 0 24 24" class="mx-auto mb-3 opacity-50"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-                    No screenshots captured.
-                </div>
-                {% endif %}
             </div>
-        </div>
-        
-        <div class="tab-content hidden p-6" data-tab-content="video">
-            {% if run.video_path %}
-            <div class="max-w-4xl mx-auto rounded-lg overflow-hidden border border-strong bg-black">
-                <video src="/api/runs/{{ run.id }}/video" controls class="w-full max-h-[480px]"></video>
-            </div>
-            <div class="text-center text-xs font-mono text-tertiary mt-3">{{ run.video_path.split('\\')[-1].split('/')[-1] }}</div>
             {% else %}
             <div class="text-center text-secondary py-16">
-                <svg width="48" height="48" fill="none" stroke="currentColor" viewBox="0 0 24 24" class="mx-auto mb-3 opacity-50"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
-                Video not available for this run.
+                <p class="text-primary font-medium mb-1">No screenshots captured for this run.</p>
+                <p class="text-sm">Re-run the test with screenshot capture enabled to generate visual evidence.</p>
             </div>
             {% endif %}
         </div>
         
-        <div class="tab-content hidden p-0 bg-base" data-tab-content="logs">
-            <div id="run-log-content" class="p-4 font-mono text-[11px] leading-relaxed overflow-auto text-secondary h-[500px]">
+        <div class="tab-content hidden p-6 bg-base" data-tab-content="video">
+            {% if run.video_path %}
+            <div class="max-w-4xl mx-auto card p-0 overflow-hidden border border-strong bg-elevated rounded-xl">
+                <div class="p-5 border-b border-strong">
+                    <h2 class="text-lg font-medium text-primary m-0 flex justify-between items-center">
+                        Execution Video
+                        <span class="badge badge-blue">Ready</span>
+                    </h2>
+                    <p class="text-sm text-secondary mt-1">Full recording of the test run execution.</p>
+                </div>
+                <div class="bg-black p-4 border-b border-strong">
+                    <video src="/api/runs/{{ run.id }}/video" controls class="w-full max-h-[480px] object-contain rounded"></video>
+                </div>
+                <div class="p-4 bg-elevated flex justify-between items-center">
+                    <div class="text-xs font-mono text-tertiary truncate max-w-sm" title="{{ run.video_path.split('\\\\')[-1].split('/')[-1] }}">{{ run.video_path.split('\\\\')[-1].split('/')[-1] }}</div>
+                    <div class="flex gap-2">
+                        <a href="/api/runs/{{ run.id }}/video" target="_blank" class="btn btn-secondary text-xs py-1.5 px-3">Open</a>
+                        <a href="/api/runs/{{ run.id }}/video" download class="btn btn-primary text-xs py-1.5 px-3">Download</a>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="text-center text-secondary py-16">
+                <p class="text-primary font-medium mb-1">Video not available for this run.</p>
+                <p class="text-sm">Video recording was disabled or failed to save.</p>
+            </div>
+            {% endif %}
+        </div>
+        
+        <div class="tab-content hidden p-0 bg-black" data-tab-content="logs">
+            <div class="flex justify-between items-center px-4 py-2 border-b border-strong bg-elevated">
+                <span class="text-xs text-secondary font-mono">execution.log</span>
+                <button class="btn btn-secondary text-xs py-1 px-3 flex items-center gap-1" onclick="const el = document.getElementById('run-log-content'); navigator.clipboard.writeText(el.innerText); showToast('Logs copied to clipboard', 'success');">
+                    <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg> Copy
+                </button>
+            </div>
+            <div id="run-log-content" class="p-4 font-mono text-[13px] leading-relaxed overflow-auto text-secondary h-[500px] whitespace-pre-wrap">
                 <div class="flex justify-center items-center h-full">
-                    <div class="spinner"></div>
+                    <div class="spinner border-secondary"></div>
                 </div>
             </div>
         </div>
         
-        <div class="tab-content hidden p-12" data-tab-content="trace">
+        <div class="tab-content hidden p-6 bg-base" data-tab-content="trace">
             {% if run.trace_path %}
-            <div class="text-center max-w-xl mx-auto">
-                <div class="bg-elevated p-4 rounded-full inline-block mb-6 border border-strong text-accent">
-                    <svg width="32" height="32" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path></svg>
+            <div class="max-w-4xl mx-auto card p-0 overflow-hidden border border-strong bg-elevated rounded-xl">
+                <div class="p-5 border-b border-strong">
+                    <h2 class="text-lg font-medium text-primary m-0 flex justify-between items-center">
+                        Trace Viewer
+                        <span class="badge badge-blue">Available</span>
+                    </h2>
+                    <p class="text-sm text-secondary mt-1">Trace file is available for this run. The trace viewer shows every DOM snapshot, network request, and action timing.</p>
                 </div>
-                <h3 class="text-xl font-medium mb-3">Playwright Trace Viewer</h3>
-                <p class="mb-8 text-secondary text-sm">The trace viewer shows every DOM snapshot, network request, and action timing from this run. It's the ultimate debugging tool.</p>
-                <div class="flex flex-col sm:flex-row justify-center gap-4">
-                    <a href="/api/runs/{{ run.id }}/trace" class="btn btn-secondary">Download trace.zip</a>
-                    <a href="https://trace.playwright.dev/?trace=http://localhost:8000/api/runs/{{ run.id }}/trace" target="_blank" class="btn btn-primary">Open in Trace Viewer <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" class="inline ml-1"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg></a>
+                <div class="p-6 bg-base flex flex-col items-center justify-center py-12">
+                    <svg width="48" height="48" fill="none" stroke="currentColor" viewBox="0 0 24 24" class="text-tertiary mb-4"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path></svg>
+                    <div class="flex gap-4">
+                        <a href="/api/runs/{{ run.id }}/trace" class="btn btn-secondary">Download Trace</a>
+                        <a href="https://trace.playwright.dev/?trace=http://localhost:8000/api/runs/{{ run.id }}/trace" target="_blank" class="btn btn-primary">Open Trace Viewer</a>
+                    </div>
                 </div>
             </div>
             {% else %}
-            <div class="text-center text-secondary py-12">
-                <svg width="48" height="48" fill="none" stroke="currentColor" viewBox="0 0 24 24" class="mx-auto mb-3 opacity-50"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path></svg>
-                Trace not available for this run.
+            <div class="text-center text-secondary py-16">
+                <p class="text-primary font-medium mb-1">No trace file was captured for this run.</p>
+                <p class="text-sm">Re-run the test with trace capture enabled to generate execution traces.</p>
             </div>
             {% endif %}
         </div>
     </div>
 
-    <div class="mb-12">
-        <h3 class="text-sm font-medium text-secondary uppercase tracking-wider mb-4 pl-1">Generate Reports</h3>
-        <div class="flex flex-wrap gap-3">
+    <div class="mt-8 mb-12">
+        <h3 class="text-lg font-medium text-primary mb-4">Generate Reports</h3>
+        <div class="flex flex-wrap gap-4">
             <button class="btn btn-secondary flex items-center gap-2" onclick="generateReport('{{ run.id }}', 'excel')">
-                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" class="text-green"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" class="text-tertiary"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
                 Download Excel
             </button>
             <button class="btn btn-secondary flex items-center gap-2" onclick="generateReport('{{ run.id }}', 'docx')">
-                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" class="text-blue"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" class="text-tertiary"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
                 Download DOCX
             </button>
             <button class="btn btn-secondary flex items-center gap-2" onclick="generateReport('{{ run.id }}', 'allure')">
-                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" class="text-amber"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24" class="text-tertiary"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
                 View Allure
             </button>
         </div>
+    </div>
+</div>
+<!-- Image Preview Modal -->
+<div id="image-preview-modal" style="display: none; position: fixed; inset: 0; z-index: 9999; background-color: rgba(0,0,0,0.9); align-items: center; justify-content: center; cursor: zoom-out;" onclick="this.style.display='none'">
+    <img id="image-preview-img" src="" style="max-width: 90vw; max-height: 90vh; object-fit: contain; box-shadow: 0 4px 24px rgba(0,0,0,0.5); border-radius: 4px;" alt="Preview" onclick="event.stopPropagation()">
+    <div style="position: absolute; top: 20px; right: 20px; color: white; cursor: pointer; padding: 8px; border-radius: 50%; background-color: rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center; transition: background-color 0.2s;" onmouseover="this.style.backgroundColor='rgba(255,255,255,0.2)'" onmouseout="this.style.backgroundColor='rgba(255,255,255,0.1)'">
+        <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
     </div>
 </div>
 {% endblock %}

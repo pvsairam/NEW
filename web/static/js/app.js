@@ -609,7 +609,19 @@ async function loadRunLog(runId) {
         const res = await fetch(`/api/runs/${runId}/log`);
         if (res.ok) {
             const text = await res.text();
-            el.textContent = text;
+            el.innerHTML = '';
+            const lines = text.split('\\n');
+            lines.forEach(line => {
+                if (!line.trim()) return;
+                const div = document.createElement('div');
+                div.className = 'py-0.5 border-b border-strong/30 hover:bg-hover';
+                if (line.includes('ERROR') || line.includes('Exception')) div.classList.add('text-red');
+                else if (line.includes('WARN')) div.classList.add('text-amber');
+                else if (line.includes('INFO')) div.classList.add('text-primary');
+                div.textContent = line;
+                el.appendChild(div);
+            });
+            if (lines.length === 0) el.textContent = "Log file is empty.";
         } else {
             el.textContent = "Log file not found or empty.";
         }

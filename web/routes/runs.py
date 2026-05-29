@@ -63,7 +63,7 @@ async def get_run_video(request: Request, id: str) -> Any:
     run = await database.get_run(db_path, id)
     if not run.video_path or not os.path.exists(run.video_path):
         return {"error": "Video not found", "type": "FileNotFoundError"}
-    return FileResponse(run.video_path, media_type="video/webm", filename=Path(run.video_path).name)
+    return FileResponse(run.video_path, media_type="video/webm", headers={"Content-Disposition": "inline"})
 
 @router.get("/runs/{id}/trace")
 async def get_run_trace(request: Request, id: str) -> Any:
@@ -86,7 +86,7 @@ async def get_run_screenshot(request: Request, id: str, filename: str) -> Any:
     if not screenshot_path.exists():
         return {"error": "Screenshot not found", "type": "FileNotFoundError"}
         
-    return FileResponse(screenshot_path, media_type="image/png", filename=filename)
+    return FileResponse(screenshot_path, media_type="image/png", headers={"Content-Disposition": "inline"})
 
 @router.get("/runs/{id}/log")
 async def get_run_log(request: Request, id: str) -> Any:
